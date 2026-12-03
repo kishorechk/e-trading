@@ -1,0 +1,112 @@
+flowchart TB
+
+    subgraph CHANNELS["1. Channels & Client Access"]
+        TRADER["Trader UI / OpenFin"]
+        API["External Trading APIs"]
+        FIXIN["Inbound FIX Clients"]
+    end
+
+    subgraph EDGE["2. Access & Connectivity"]
+        GW["API Gateway / BFF"]
+        AUTH["Authentication / Entitlements"]
+        FIXGW["FIX Gateway / Session Management"]
+    end
+
+    subgraph TRADING["3. Core Trading Domain"]
+        RFQ["RFQ Service"]
+        QUOTE["Quote Orchestration"]
+        OMS["Order Management"]
+        EXEC["Execution Management"]
+        TRADE["Trade Capture"]
+
+        RFQ --> QUOTE
+        QUOTE --> OMS
+        OMS --> EXEC
+        EXEC --> TRADE
+    end
+
+    subgraph DECISION["4. Pricing & Risk"]
+        PRICE["Pricing Engine"]
+        MARKET["Market Data Cache"]
+        INVENTORY["Position / Inventory"]
+        RISK["Pre-Trade Risk & Credit"]
+        LIMITS["Limits / Kill Switch"]
+
+        MARKET --> PRICE
+        INVENTORY --> PRICE
+        PRICE --> QUOTE
+        RISK --> OMS
+        LIMITS --> RISK
+    end
+
+    subgraph CONNECT["5. External Connectivity"]
+        VENUES["Electronic Trading Venues"]
+        BROKERS["Brokers / Hedge Venues"]
+        PROVIDERS["Market Data Providers"]
+    end
+
+    subgraph EVENT["6. Event & Integration Platform"]
+        KAFKA[("Kafka / Durable Events")]
+        SCHEMA["Schema Registry"]
+        DLQ["Dead Letter / Replay"]
+    end
+
+    subgraph POST["7. Post-Trade"]
+        STP["Trade Enrichment / Validation"]
+        BOOK["Trade Booking"]
+        CONF["Confirmation"]
+        RECON["Reconciliation"]
+        REG["Regulatory Reporting"]
+
+        STP --> BOOK --> CONF
+        BOOK --> RECON
+        BOOK --> REG
+    end
+
+    subgraph DATA["8. Data & Analytics"]
+        REF["Reference Data Service"]
+        MD["Market Data Distribution"]
+        LAKE["Historical / Analytical Store"]
+        BI["Trading Analytics / BI"]
+    end
+
+    subgraph PLATFORM["9. Cross-Cutting Platform"]
+        OBS["Metrics / Logs / Tracing"]
+        AUDIT["Audit / Compliance"]
+        CONFIG["Configuration / Feature Flags"]
+        RES["HA / DR / Recovery"]
+        SEC["Secrets / Encryption / Access"]
+    end
+
+    TRADER --> GW
+    API --> GW
+    FIXIN --> FIXGW
+    GW --> AUTH
+    GW --> RFQ
+    FIXGW --> RFQ
+
+    EXEC <--> FIXGW
+    EXEC <--> VENUES
+    EXEC <--> BROKERS
+    PROVIDERS --> MD
+    MD --> MARKET
+    REF --> PRICE
+    REF --> RFQ
+
+    TRADE --> KAFKA
+    RFQ -.-> KAFKA
+    OMS -.-> KAFKA
+    EXEC -.-> KAFKA
+    PRICE -.-> KAFKA
+    KAFKA --> SCHEMA
+    KAFKA --> STP
+    KAFKA --> LAKE
+    KAFKA --> INVENTORY
+    KAFKA --> DLQ
+    LAKE --> BI
+
+    KAFKA --> OBS
+    TRADING -.-> AUDIT
+    TRADING -.-> CONFIG
+    TRADING -.-> SEC
+    PLATFORM -.-> RES
